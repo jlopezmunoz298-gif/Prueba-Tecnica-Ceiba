@@ -1,0 +1,118 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Tabla Producto
+model Product {
+
+  id            Int      @id @default(autoincrement())
+
+  nombre          String
+
+  sku           String   @unique
+
+  categoria      String
+
+  precio         Float
+
+  stock         Int
+
+  stockMinimo  Int
+
+  proveedor      String
+
+  movimientos MovimientoInventario[]
+
+  alertas Alerta[]
+
+  ordenes OrdenCompra[]
+}
+
+//Tabla MovimientoInventario
+enum TipoMovimiento {
+  ENTRY
+  EXIT
+}
+
+model MovimientoInventario {
+
+  id         Int          @id @default(autoincrement())
+
+  productId  Int
+  product    Product      @relation(fields: [productId], references: [id])
+
+  tipo       TipoMovimiento
+
+  cantidad   Int
+
+  motivo     String
+
+  createdAt  DateTime     @default(now())
+}
+
+//Tabla Alerta
+enum TipoAlerta {
+  STOCK_BAJO
+}
+
+enum EstadoAlerta {
+  ACTIVA
+  RESUELTA
+}
+
+model Alerta {
+
+  id         Int          @id @default(autoincrement())
+
+  productId  Int
+  product    Product      @relation(fields: [productId], references: [id])
+
+  tipo       TipoAlerta   @default(STOCK_BAJO)
+
+  estado     EstadoAlerta @default(ACTIVA)
+
+  createdAt  DateTime     @default(now())
+
+  resolvedAt DateTime?
+
+  ordenes OrdenCompra[]
+}
+
+//Tabla OrdenCompra
+enum EstadoOrden {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  RECIBIDA
+}
+
+model OrdenCompra {
+
+  id         Int         @id @default(autoincrement())
+
+  productId  Int
+  product    Product     @relation(fields: [productId], references: [id])
+
+  proveedor  String
+
+  cantidad   Int
+
+  estado     EstadoOrden @default(PENDIENTE)
+
+  alertaId   Int?
+  alerta     Alerta?     @relation(fields: [alertaId], references: [id])
+
+  motivoRechazo String?
+
+  createdAt  DateTime    @default(now())
+}
